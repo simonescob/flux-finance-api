@@ -1,6 +1,6 @@
 from datetime import datetime, date
 from typing import Optional
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from uuid import UUID
 from enum import Enum
 from decimal import Decimal
@@ -18,10 +18,17 @@ class TransactionStatus(str, Enum):
 
 
 class TransactionBase(BaseModel):
-    amount: Decimal = Field(..., gt=0, decimal_places=2)
+    amount: Decimal = Field(..., gt=0)
     description: Optional[str] = Field(None, max_length=500)
     transaction_date: date
     category_id: Optional[UUID] = None
+
+    @field_validator('amount')
+    @classmethod
+    def validate_amount_precision(cls, v: Decimal) -> Decimal:
+        if v.as_tuple().exponent < -2:
+            raise ValueError('Amount must have at most 2 decimal places')
+        return v
 
 
 class TransactionCreate(TransactionBase):
@@ -29,10 +36,17 @@ class TransactionCreate(TransactionBase):
 
 
 class TransactionUpdate(BaseModel):
-    amount: Optional[Decimal] = Field(None, gt=0, decimal_places=2)
+    amount: Optional[Decimal] = Field(None, gt=0)
     description: Optional[str] = Field(None, max_length=500)
     transaction_date: Optional[date] = None
     category_id: Optional[UUID] = None
+
+    @field_validator('amount')
+    @classmethod
+    def validate_amount_precision(cls, v: Optional[Decimal]) -> Optional[Decimal]:
+        if v is not None and v.as_tuple().exponent < -2:
+            raise ValueError('Amount must have at most 2 decimal places')
+        return v
 
 
 class CategorizeRequest(BaseModel):

@@ -1,6 +1,6 @@
 from datetime import datetime, date
 from typing import Optional
-from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from pydantic import BaseModel, Field, ConfigDict, EmailStr, field_validator
 from uuid import UUID
 from enum import Enum
 from decimal import Decimal
@@ -17,9 +17,16 @@ class InvoiceStatus(str, Enum):
 class InvoiceBase(BaseModel):
     client_name: str = Field(..., max_length=255)
     client_email: EmailStr
-    amount: Decimal = Field(..., gt=0, decimal_places=2)
+    amount: Decimal = Field(..., gt=0)
     description: Optional[str] = Field(None, max_length=1000)
     due_date: date
+
+    @field_validator('amount')
+    @classmethod
+    def validate_amount_precision(cls, v: Decimal) -> Decimal:
+        if v.as_tuple().exponent < -2:
+            raise ValueError('Amount must have at most 2 decimal places')
+        return v
 
 
 class InvoiceCreate(InvoiceBase):
@@ -29,10 +36,17 @@ class InvoiceCreate(InvoiceBase):
 class InvoiceUpdate(BaseModel):
     client_name: Optional[str] = Field(None, max_length=255)
     client_email: Optional[EmailStr] = None
-    amount: Optional[Decimal] = Field(None, gt=0, decimal_places=2)
+    amount: Optional[Decimal] = Field(None, gt=0)
     description: Optional[str] = Field(None, max_length=1000)
     due_date: Optional[date] = None
     status: Optional[InvoiceStatus] = None
+
+    @field_validator('amount')
+    @classmethod
+    def validate_amount_precision(cls, v: Optional[Decimal]) -> Optional[Decimal]:
+        if v is not None and v.as_tuple().exponent < -2:
+            raise ValueError('Amount must have at most 2 decimal places')
+        return v
 
 
 class InvoiceResponse(InvoiceBase):

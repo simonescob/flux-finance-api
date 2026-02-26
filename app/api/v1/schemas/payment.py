@@ -1,6 +1,6 @@
 from datetime import datetime, date
 from typing import Optional
-from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from pydantic import BaseModel, Field, ConfigDict, EmailStr, field_validator
 from uuid import UUID
 from enum import Enum
 from decimal import Decimal
@@ -15,7 +15,14 @@ class PaymentStatus(str, Enum):
 
 
 class PaymentBase(BaseModel):
-    amount: Decimal = Field(..., gt=0, decimal_places=2)
+    amount: Decimal = Field(..., gt=0)
+
+    @field_validator('amount')
+    @classmethod
+    def validate_amount_precision(cls, v: Decimal) -> Decimal:
+        if v.as_tuple().exponent < -2:
+            raise ValueError('Amount must have at most 2 decimal places')
+        return v
     reference: Optional[str] = Field(None, max_length=255)
 
 
