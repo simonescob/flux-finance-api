@@ -411,8 +411,8 @@ services:
 
 ```bash
 # Create virtual environment
-python -m venv venv
-source venv/bin/activate
+python -m venv flux_finance
+source flux_finance/bin/activate
 
 # Install dependencies
 pip install -r requirements.txt

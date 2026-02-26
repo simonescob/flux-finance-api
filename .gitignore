@@ -56,3 +56,6 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+
+# Custom
+flux_finance/
